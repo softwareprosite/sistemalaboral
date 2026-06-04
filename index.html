@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="es-BO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Laboral Bolivia 2026 - Planillas & Finiquitos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #1a5276;
+            --secondary: #2980b9;
+            --accent: #e74c3c;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --bg: #f4f6f7;
+            --card: #ffffff;
+            --text: #2c3e50;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        .login-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #1a5276 0%, #2980b9 100%);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 10000; transition: opacity 0.5s;
+        }
+        .login-box {
+            background: white; padding: 40px; border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3); width: 90%; max-width: 400px;
+            text-align: center;
+        }
+        .login-box h1 { color: var(--primary); margin-bottom: 10px; font-size: 1.8em; }
+        .login-box p { color: #7f8c8d; margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: 600; color: var(--primary); }
+        .input-group input {
+            width: 100%; padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 8px; font-size: 16px; transition: border-color 0.3s;
+        }
+        .input-group input:focus { outline: none; border-color: var(--secondary); }
+        .btn {
+            width: 100%; padding: 14px; border: none; border-radius: 8px;
+            font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--secondary); transform: translateY(-2px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #219a52; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-accent { background: var(--accent); color: white; }
+        .error-msg { color: var(--accent); margin-top: 10px; font-size: 14px; display: none; }
+        
+        .app-container { display: none; }
+        .header {
+            background: var(--primary); color: white; padding: 20px 40px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .header-content { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 1.5em; }
+        .header span { opacity: 0.9; font-size: 0.9em; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .logout-btn {
+            background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4);
+            padding: 8px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;
+        }
+        .logout-btn:hover { background: rgba(255,255,255,0.3); }
+        
+        .nav-tabs {
+            background: white; border-bottom: 2px solid #e0e0e0;
+            display: flex; max-width: 1400px; margin: 0 auto;
+        }
+        .nav-tab {
+            padding: 18px 30px; cursor: pointer; border: none; background: none;
+            font-size: 15px; font-weight: 600; color: #7f8c8d;
+            border-bottom: 3px solid transparent; transition: all 0.3s;
+        }
+        .nav-tab:hover { color: var(--secondary); }
+        .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        
+        .main-content { max-width: 1400px; margin: 0 auto; padding: 30px 40px; }
+        .section { display: none; animation: fadeIn 0.4s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .card {
+            background: var(--card); border-radius: 12px; padding: 25px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08); margin-bottom: 25px;
+        }
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #f0f0f0;
+        }
+        .card-title { font-size: 1.3em; color: var(--primary); font-weight: 700; }
+        
+        .form-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;
+        }
+        .form-group { margin-bottom: 5px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--primary); font-size: 14px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 14px; border: 2px solid #e0e0e0;
+            border-radius: 8px; font-size: 14px; transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--secondary); }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .btn-small { padding: 10px 20px; font-size: 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        table {
+            width: 100%; border-collapse: collapse; margin-top: 15px;
+            font-size: 14px;
+        }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e0e0e0; }
+        th { background: var(--primary); color: white; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        
+        .summary-box {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white; padding: 20px; border-radius: 10px; margin-top: 20px;
+        }
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+        .summary-item { text-align: center; }
+        .summary-item .value { font-size: 1.8em; font-weight: 700; }
+        .summary-item .label { opacity: 0.9; font-size: 0.9em; margin-top: 5px; }
+        
+        .badge {
+            display: inline-block; padding: 4px 10px; border-radius: 12px;
+            font-size: 12px; font-weight: 600;
+        }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 16px;
+            max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto;
+        }
+        
+        .calc-detail {
+            background: #f8f9fa; padding: 15px; border-radius: 8px;
+            margin-top: 15px; border-left: 4px solid var(--secondary);
+        }
+        .calc-detail h4 { color: var(--primary); margin-bottom: 10px; }
+        .calc-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #ddd; }
+        .calc-row.total { font-weight: 700; color: var(--primary); border-top: 2px solid var(--primary); border-bottom: none; margin-top: 10px; padding-top: 10px; }
+        
+        @media print {
+            .header, .nav-tabs, .btn-group, .login-overlay { display: none !important; }
+            .app-container { display: block !important; }
+            .section { display: block !important; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+        }
+        
+        .info-box {
+            background: #e8f4f8; border-left: 4px solid var(--secondary);
+            padding: 15px; margin-bottom: 20px; border-radius: 0 8px 8px 0;
+        }
+        .info-box p { margin: 0; font-size: 14px; color: var(--primary); }
+        
+        .delete-btn {
+            background: var(--accent); color: white; border: none;
+            padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;
+        }
+        .delete-btn:hover { background: #c0392b; }
+        
+        .loading {
+            display: none; position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); z-index: 10001;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading" id="loading"><div class="spinner"></div></div>
+
+<!-- Login -->
+<div class="login-overlay" id="loginOverlay">
+    <div class="login-box">
+        <h1>🇧🇴 Sistema Laboral Bolivia</h1>
+        <p>Planillas de Sueldos y Finiquitos 2026</p>
+        <div class="input-group">
+            <label>Usuario</label>
+            <input type="text" id="username" placeholder="admin" value="admin">
+        </div>
+        <div class="input-group">
+            <label>Contraseña</label>
+            <input type="password" id="password" placeholder="••••••" value="admin2026">
+        </div>
+        <button class="btn btn-primary" onclick="login()">Ingresar al Sistema</button>
+        <p class="error-msg" id="loginError">Usuario o contraseña incorrectos</p>
+        <p style="margin-top: 20px; font-size: 12px; color: #95a5a6;">
+            Demo: usuario <strong>admin</strong> / contraseña <strong>admin2026</strong>
+        </p>
+    </div>
+</div>
+
+<!-- App -->
+<div class="app-container" id="appContainer">
+    <header class="header">
+        <div class="header-content">
+            <div>
+                <h1>🇧🇴 Sistema Laboral Bolivia 2026</h1>
+                <span>Normativa vigente: Ley General del Trabajo, DS 28699, CNS, AFP Futuro</span>
+            </div>
+            <div class="user-info">
+                <span id="userDisplay">Administrador</span>
+                <button class="logout-btn" onclick="logout()">Cerrar Sesión</button>
+            </div>
+        </div>
+    </header>
+    
+    <nav class="nav-tabs">
+        <button class="nav-tab active" onclick="showSection('planilla')">📊 Planilla de Sueldos</button>
+        <button class="nav-tab" onclick="showSection('finiquito')">📄 Finiquitos</button>
+        <button class="nav-tab" onclick="showSection('config')">⚙️ Configuración</button>
+    </nav>
+    
+    <main class="main-content">
+        
+        <!-- SECCIÓN PLANILLA -->
+        <section class="section active" id="section-planilla">
+            <div class="info-box">
+                <p><strong>Normativa 2026:</strong> Salario mínimo nacional Bs. 2,500.00 | Aporte CNS: 10% empleador + 10% empleado | AFP Futuro: 12.21% empleado + 1.71% empleador (comisión 0.5%) | Impuesto RC-IVA según escala vigente</p>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">👤 Datos del Empleado</span>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Nombre Completo</label>
+                        <input type="text" id="empNombre" placeholder="Ej: Juan Pérez López">
+                    </div>
+                    <div class="form-group">
+                        <label>CI / NIT</label>
+                        <input type="text" id="empCI" placeholder="Ej: 1234567 LP">
+                    </div>
+                    <div class="form-group">
+                        <label>Cargo</label>
+                        <input type="text" id="empCargo" placeholder="Ej: Analista Senior">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de Ingreso</label>
+                        <input type="date" id="empFechaIngreso">
+                    </div>
+                    <div class="form-group">
+                        <label>Sueldo Base (Bs.)</label>
+                        <input type="number" id="empSueldo" placeholder="2500" min="2500" step="0.01" onchange="calcularPlanilla()">
+                    </div>
+                    <div class="form-group">
+                        <label>Días Trabajados</label>
+                        <input type="number" id="empDias" value="30" min="1" max="30" onchange="calcularPlanilla()">
+                    </div>
+                    <div class="form-group">
+                        <label>Horas Extras (Bs.)</label>
+                        <input type="number" id="empHorasExtra" value="0" min="0" step="0.01" onchange="calcularPlanilla()">
+                    </div>
+                    <div class="form-group">
+                        <label>Bonos / Otros Ingresos (Bs.)</label>
+                        <input type="number" id="empBonos" value="0" min="0" step="0.01" onchange="calcularPlanilla()">
+                    </div>
+                    <div class="form-group">
+                        <label>AFP (Sí/No)</label>
+                        <select id="empAFP" onchange="calcularPlanilla()">
+                            <option value="si">Sí - AFP Futuro de Bolivia</option>
+                            <option value="no">No (Solo CNS)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Descuentos Adicionales (Bs.)</label>
+                        <input type="number" id="empDescuentos" value="0" min="0" step="0.01" onchange="calcularPlanilla()">
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn-small btn-success" onclick="agregarEmpleado()">➕ Agregar a Planilla</button>
+                    <button class="btn-small btn-primary" onclick="calcularPlanilla()">🔄 Calcular</button>
+                    <button class="btn-small btn-warning" onclick="limpiarFormulario()">🧹 Limpiar</button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📋 Resumen de Cálculo Individual</span>
+                </div>
+                <div id="resumenPlanilla">
+                    <p style="color: #7f8c8d; text-align: center; padding: 20px;">Ingrese los datos del empleado y presione "Calcular" para ver el desglose</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📊 Planilla Mensual Consolidada</span>
+                    <div>
+                        <span style="margin-right: 15px; font-size: 14px;">Mes: 
+                            <input type="month" id="planillaMes" style="padding: 5px; border-radius: 4px; border: 1px solid #ddd;">
+                        </span>
+                        <span style="margin-right: 15px; font-size: 14px;">Gestión: 
+                            <input type="text" id="planillaGestion" value="2026" style="width: 60px; padding: 5px; border-radius: 4px; border: 1px solid #ddd;">
+                        </span>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="tablaPlanilla">
+                        <thead>
+                            <tr>
+                                <th>N°</th>
+                                <th>Nombre</th>
+                                <th>CI</th>
+                                <th>Cargo</th>
+                                <th class="text-right">Sueldo Base</th>
+                                <th class="text-right">Hrs Extra</th>
+                                <th class="text-right">Bonos</th>
+                                <th class="text-right">Total Ganado</th>
+                                <th class="text-right">CNS (10%)</th>
+                                <th class="text-right">AFP (12.71%)</th>
+                                <th class="text-right">RC-IVA</th>
+                                <th class="text-right">Desc.</th>
+                                <th class="text-right">Líquido Pagable</th>
+                                <th class="text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyPlanilla">
+                            <tr>
+                                <td colspan="14" class="text-center" style="color: #7f8c8d; padding: 30px;">
+                                    No hay empleados registrados en la planilla
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="summary-box" id="resumenTotalPlanilla" style="display: none;">
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="value" id="totalEmpleados">0</div>
+                            <div class="label">Empleados</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="value" id="totalGanado">Bs. 0.00</div>
+                            <div class="label">Total Ganado</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="value" id="totalDescuentos">Bs. 0.00</div>
+                            <div class="label">Total Descuentos</div>
+                        </div>
+                        <div class="summary-item">
+                            <div class="value" id="totalLiquido">Bs. 0.00</div>
+                            <div class="label">Total Líquido</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="btn-group" style="margin-top: 20px;">
+                    <button class="btn-small btn-success" onclick="exportarPlanillaExcel()">📥 Exportar Excel</button>
+                    <button class="btn-small btn-accent" onclick="exportarPlanillaPDF()">📄 Exportar PDF</button>
+                    <button class="btn-small btn-primary" onclick="window.print()">🖨️ Imprimir</button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- SECCIÓN FINIQUITO -->
+        <section class="section" id="section-finiquito">
+            <div class="info-box">
+                <p><strong>Normativa Finiquitos Bolivia:</strong> Indemnización por antigüedad = 1 mes por cada año de servicio (art. 16 Ley General del Trabajo) | Vacaciones proporcionales = Salario/30 × días pendientes | Aguinaldo proporcional según meses trabajados en la gestión</p>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">👤 Datos para Finiquito</span>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Nombre del Trabajador</label>
+                        <input type="text" id="finNombre" placeholder="Nombre completo">
+                    </div>
+                    <div class="form-group">
+                        <label>CI / NIT</label>
+                        <input type="text" id="finCI" placeholder="Número de documento">
+                    </div>
+                    <div class="form-group">
+                        <label>Cargo</label>
+                        <input type="text" id="finCargo" placeholder="Cargo desempeñado">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de Ingreso</label>
+                        <input type="date" id="finFechaIngreso" onchange="calcularFiniquito()">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de Retiro</label>
+                        <input type="date" id="finFechaRetiro" onchange="calcularFiniquito()">
+                    </div>
+                    <div class="form-group">
+                        <label>Último Sueldo Base (Bs.)</label>
+                        <input type="number" id="finSueldo" placeholder="2500" min="2500" step="0.01" onchange="calcularFiniquito()">
+                    </div>
+                    <div class="form-group">
+                        <label>Motivo de Retiro</label>
+                        <select id="finMotivo" onchange="calcularFiniquito()">
+                            <option value="renuncia">Renuncia Voluntaria</option>
+                            <option value="despido">Despido Justificado</option>
+                            <option value="despido_nj">Despido Injustificado</option>
+                            <option value="mutuo">Mutuo Acuerdo</option>
+                            <option value="vencimiento">Vencimiento de Contrato</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Días de Vacaciones Pendientes</label>
+                        <input type="number" id="finVacPendientes" value="0" min="0" onchange="calcularFiniquito()">
+                    </div>
+                    <div class="form-group">
+                        <label>Prima por Antigüedad ya Pagada (Bs.)</label>
+                        <input type="number" id="finPrimaPagada" value="0" min="0" step="0.01" onchange="calcularFiniquito()">
+                    </div>
+                    <div class="form-group">
+                        <label>Otros Descuentos (Bs.)</label>
+                        <input type="number" id="finOtrosDesc" value="0" min="0" step="0.01" onchange="calcularFiniquito()">
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn-small btn-success" onclick="generarFiniquito()">📄 Generar Finiquito</button>
+                    <button class="btn-small btn-primary" onclick="calcularFiniquito()">🔄 Calcular Vista Previa</button>
+                </div>
+            </div>
+            
+            <div class="card" id="resultadoFiniquito" style="display: none;">
+                <div class="card-header">
+                    <span class="card-title">📋 Desglose del Finiquito</span>
+                    <span class="badge badge-success" id="finEstado">Calculado</span>
+                </div>
+                <div id="detalleFiniquito"></div>
+                
+                <div class="btn-group" style="margin-top: 20px;">
+                    <button class="btn-small btn-success" onclick="exportarFiniquitoExcel()">📥 Exportar Excel</button>
+                    <button class="btn-small btn-accent" onclick="exportarFiniquitoPDF()">📄 Exportar PDF</button>
+                    <button class="btn-small btn-primary" onclick="window.print()">🖨️ Imprimir</button>
+                </div>
+            </div>
+        </section>
+        
+        <!-- SECCIÓN CONFIGURACIÓN -->
+        <section class="section" id="section-config">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">⚙️ Parámetros de la Normativa Boliviana 2026</span>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Salario Mínimo Nacional (Bs.)</label>
+                        <input type="number" id="configSalMin" value="2500" readonly>
+                        <small style="color: #7f8c8d;">Vigente desde enero 2026</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Aporte CNS Empleado (%)</label>
+                        <input type="number" id="configCNS" value="10" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Aporte CNS Empleador (%)</label>
+                        <input type="number" id="configCNSEmp" value="10" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>AFP Futuro - Aporte Individual (%)</label>
+                        <input type="number" id="configAFPInd" value="10" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>AFP Futuro - Comisión (%)</label>
+                        <input type="number" id="configAFPCom" value="0.5" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>AFP Futuro - Aporte Empleador (%)</label>
+                        <input type="number" id="configAFPEmp" value="1.71" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Aguinaldo (Sueldo/12 por mes trabajado)</label>
+                        <input type="text" value="Según art. 48 Ley General del Trabajo" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Vacaciones (15 días hábiles por año)</label>
+                        <input type="text" value="Según art. 47 Ley General del Trabajo" readonly>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📚 Referencias Normativas</span>
+                </div>
+                <ul style="line-height: 2; color: var(--text);">
+                    <li><strong>Ley General del Trabajo</strong> (Decreto Ley 03148 de 21/07/1950)</li>
+                    <li><strong>Decreto Supremo N° 28699</strong> - Reglamentación a la Ley de Pensiones</li>
+                    <li><strong>Código de Trabajo Boliviano</strong> - Indemnización por antigüedad</li>
+                    <li><strong>Resoluciones Ministeriales</strong> sobre Salario Mínimo Nacional vigente</li>
+                    <li><strong>Ley N° 843</strong> - Régimen Complementario al IVA (RC-IVA)</li>
+                    <li><strong>AFP Futuro de Bolivia</strong> - Tasas de aporte vigentes 2026</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+// ==================== VARIABLES GLOBALES ====================
+let planillaData = [];
+let finiquitoActual = null;
+const SALARIO_MINIMO = 2500;
+
+// ==================== LOGIN ====================
+function login() {
+    const user = document.getElementById('username').value;
+    const pass = document.getElementById('password').value;
+    
+    // Validación simple (en producción usar hash)
+    if ((user === 'admin' && pass === 'admin2026') || (user === 'usuario' && pass === 'bolivia2026')) {
+        document.getElementById('loginOverlay').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'block';
+            document.getElementById('userDisplay').textContent = user.toUpperCase();
+        }, 500);
+    } else {
+        document.getElementById('loginError').style.display = 'block';
+        setTimeout(() => document.getElementById('loginError').style.display = 'none', 3000);
+    }
+}
+
+function logout() {
+    location.reload();
+}
+
+// ==================== NAVEGACIÓN ====================
+function showSection(section) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('section-' + section).classList.add('active');
+    event.target.classList.add('active');
+}
+
+// ==================== CÁLCULOS PLANILLA ====================
+function calcularPlanilla() {
+    const sueldo = parseFloat(document.getElementById('empSueldo').value) || 0;
+    const dias = parseInt(document.getElementById('empDias').value) || 30;
+    const horasExtra = parseFloat(document.getElementById('empHorasExtra').value) || 0;
+    const bonos = parseFloat(document.getElementById('empBonos').value) || 0;
+    const tieneAFP = document.getElementById('empAFP').value === 'si';
+    const descuentos = parseFloat(document.getElementById('empDescuentos').value) || 0;
+    
+    if (sueldo < SALARIO_MINIMO && sueldo > 0) {
+        alert(`El salario no puede ser menor al mínimo nacional de Bs. ${SALARIO_MINIMO.toLocaleString('es-BO')}`);
+        document.getElementById('empSueldo').value = SALARIO_MINIMO;
+        return calcularPlanilla();
+    }
+    
+    const sueldoProporcional = (sueldo / 30) * dias;
+    const totalGanado = sueldoProporcional + horasExtra + bonos;
+    
+    // Descuentos legales Bolivia 2026
+    const cns = totalGanado * 0.10; // 10% CNS
+    const afp = tieneAFP ? totalGanado * 0.1271 : 0; // 10% individual + 0.5% comisión + 2.21% seguro (aprox)
+    const rciva = calcularRCIVA(totalGanado);
+    
+    const totalDescuentos = cns + afp + rciva + descuentos;
+    const liquidoPagable = totalGanado - totalDescuentos;
+    
+    const html = `
+        <div class="calc-detail">
+            <h4>💰 INGRESOS</h4>
+            <div class="calc-row"><span>Sueldo Base (${dias} días)</span><span>Bs. ${sueldoProporcional.toFixed(2)}</span></div>
+            <div class="calc-row"><span>Horas Extras</span><span>Bs. ${horasExtra.toFixed(2)}</span></div>
+            <div class="calc-row"><span>Bonos y Otros</span><span>Bs. ${bonos.toFixed(2)}</span></div>
+            <div class="calc-row total"><span>TOTAL GANADO</span><span>Bs. ${totalGanado.toFixed(2)}</span></div>
+        </div>
+        <div class="calc-detail" style="border-left-color: var(--accent);">
+            <h4>📉 DESCUENTOS LEGALES</h4>
+            <div class="calc-row"><span>CNS (10%)</span><span>Bs. ${cns.toFixed(2)}</span></div>
+            <div class="calc-row"><span>AFP Futuro ${tieneAFP ? '(12.71%)' : '(No aplica)'}</span><span>Bs. ${afp.toFixed(2)}</span></div>
+            <div class="calc-row"><span>RC-IVA</span><span>Bs. ${rciva.toFixed(2)}</span></div>
+            <div class="calc-row"><span>Descuentos Adicionales</span><span>Bs. ${descuentos.toFixed(2)}</span></div>
+            <div class="calc-row total"><span>TOTAL DESCUENTOS</span><span>Bs. ${totalDescuentos.toFixed(2)}</span></div>
+        </div>
+        <div class="summary-box" style="margin-top: 15px;">
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="value">Bs. ${liquidoPagable.toFixed(2)}</div>
+                    <div class="label">LÍQUIDO PAGABLE</div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('resumenPlanilla').innerHTML = html;
+    
+    return { sueldoProporcional, totalGanado, cns, afp, rciva, descuentos, totalDescuentos, liquidoPagable };
+}
+
+function calcularRCIVA(sueldo) {
+    // RC-IVA Bolivia 2026 - Simplificado para planilla
+    // Dos salarios mínimos exentos
+    const baseImponible = Math.max(0, sueldo - (SALARIO_MINIMO * 2));
+    if (baseImponible <= 0) return 0;
+    
+    // Tasa RC-IVA 13% con descuento
+    const impuesto = baseImponible * 0.13;
+    const descuento = Math.min(impuesto, baseImponible * 0.05); // Descuento simplificado
+    
+    return Math.max(0, impuesto - descuento);
+}
+
+function agregarEmpleado() {
+    const nombre = document.getElementById('empNombre').value;
+    const ci = document.getElementById('empCI').value;
+    const cargo = document.getElementById('empCargo').value;
+    
+    if (!nombre || !ci || !cargo) {
+        alert('Por favor complete los datos básicos del empleado (Nombre, CI, Cargo)');
+        return;
+    }
+    
+    const calcs = calcularPlanilla();
+    if (!calcs) return;
+    
+    const empleado = {
+        id: Date.now(),
+        nombre,
+        ci,
+        cargo,
+        sueldo: parseFloat(document.getElementById('empSueldo').value) || 0,
+        dias: parseInt(document.getElementById('empDias').value) || 30,
+        horasExtra: parseFloat(document.getElementById('empHorasExtra').value) || 0,
+        bonos: parseFloat(document.getElementById('empBonos').value) || 0,
+        totalGanado: calcs.totalGanado,
+        cns: calcs.cns,
+        afp: calcs.afp,
+        rciva: calcs.rciva,
+        descuentos: calcs.descuentos + calcs.cns + calcs.afp + calcs.rciva,
+        liquido: calcs.liquidoPagable
+    };
+    
+    planillaData.push(empleado);
+    actualizarTablaPlanilla();
+    limpiarFormulario();
+    
+    // Feedback visual
+    const btn = event.target;
+    const originalText = btn.textContent;
+    btn.textContent = '✅ Agregado!';
+    btn.style.background = '#27ae60';
+    setTimeout(() => {
+        btn.textContent = originalText;
+        btn.style.background = '';
+    }, 1500);
+}
+
+function actualizarTablaPlanilla() {
+    const tbody = document.getElementById('tbodyPlanilla');
+    
+    if (planillaData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14" class="text-center" style="color: #7f8c8d; padding: 30px;">No hay empleados registrados en la planilla</td></tr>`;
+        document.getElementById('resumenTotalPlanilla').style.display = 'none';
+        return;
+    }
+    
+    let totalGanado = 0, totalDesc = 0, totalLiquido = 0;
+    
+    tbody.innerHTML = planillaData.map((emp, index) => {
+        totalGanado += emp.totalGanado;
+        totalDesc += emp.descuentos;
+        totalLiquido += emp.liquido;
+        
+        return `
+            <tr>
+                <td class="text-center">${index + 1}</td>
+                <td><strong>${emp.nombre}</strong></td>
+                <td>${emp.ci}</td>
+                <td>${emp.cargo}</td>
+                <td class="text-right">Bs. ${emp.sueldo.toFixed(2)}</td>
+                <td class="text-right">Bs. ${emp.horasExtra.toFixed(2)}</td>
+                <td class="text-right">Bs. ${emp.bonos.toFixed(2)}</td>
+                <td class="text-right"><strong>Bs. ${emp.totalGanado.toFixed(2)}</strong></td>
+                <td class="text-right">Bs. ${emp.cns.toFixed(2)}</td>
+                <td class="text-right">Bs. ${emp.afp.toFixed(2)}</td>
+                <td class="text-right">Bs. ${emp.rciva.toFixed(2)}</td>
+                <td class="text-right">Bs. ${emp.descuentos.toFixed(2)}</td>
+                <td class="text-right"><strong style="color: var(--success);">Bs. ${emp.liquido.toFixed(2)}</strong></td>
+                <td class="text-center"><button class="delete-btn" onclick="eliminarEmpleado(${emp.id})">Eliminar</button></td>
+            </tr>
+        `;
+    }).join('');
+    
+    document.getElementById('totalEmpleados').textContent = planillaData.length;
+    document.getElementById('totalGanado').textContent = 'Bs. ' + totalGanado.toFixed(2);
+    document.getElementById('totalDescuentos').textContent = 'Bs. ' + totalDesc.toFixed(2);
+    document.getElementById('totalLiquido').textContent = 'Bs. ' + totalLiquido.toFixed(2);
+    document.getElementById('resumenTotalPlanilla').style.display = 'block';
+}
+
+function eliminarEmpleado(id) {
+    if (confirm('¿Está seguro de eliminar este empleado de la planilla?')) {
+        planillaData = planillaData.filter(e => e.id !== id);
+        actualizarTablaPlanilla();
+    }
+}
+
+function limpiarFormulario() {
+    document.getElementById('empNombre').value = '';
+    document.getElementById('empCI').value = '';
+    document.getElementById('empCargo').value = '';
+    document.getElementById('empSueldo').value = '';
+    document.getElementById('empDias').value = '30';
+    document.getElementById('empHorasExtra').value = '0';
+    document.getElementById('empBonos').value = '0';
+    document.getElementById('empDescuentos').value = '0';
+    document.getElementById('resumenPlanilla').innerHTML = '<p style="color: #7f8c8d; text-align: center; padding: 20px;">Ingrese los datos del empleado y presione "Calcular" para ver el desglose</p>';
+}
+
+// ==================== CÁLCULOS FINIQUITO ====================
+function calcularFiniquito() {
+    const fechaIngreso = new Date(document.getElementById('finFechaIngreso').value);
+    const fechaRetiro = new Date(document.getElementById('finFechaRetiro').value);
+    const sueldo = parseFloat(document.getElementById('finSueldo').value) || 0;
+    const motivo = document.getElementById('finMotivo').value;
+    const vacPendientes = parseInt(document.getElementById('finVacPendientes').value) || 0;
+    const primaPagada = parseFloat(document.getElementById('finPrimaPagada').value) || 0;
+    const otrosDesc = parseFloat(document.getElementById('finOtrosDesc').value) || 0;
+    
+    if (!fechaIngreso.getTime() || !fechaRetiro.getTime() || sueldo <= 0) return;
+    
+    const diffTime = Math.abs(fechaRetiro - fechaIngreso);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const añosServicio = diffDays / 365.25;
+    const mesesServicio = diffDays / 30.44;
+    const mesesGestion = fechaRetiro.getMonth() + 1;
+    
+    // Indemnización por antigüedad (1 mes por año, solo despido injustificado o mutuo acuerdo)
+    let indemnizacion = 0;
+    if (motivo === 'despido_nj' || motivo === 'mutuo') {
+        indemnizacion = Math.floor(añosServicio) * sueldo;
+    }
+    
+    // Vacaciones proporcionales
+    const vacaciones = (sueldo / 30) * vacPendientes;
+    
+    // Aguinaldo proporcional
+    const aguinaldo = (sueldo / 12) * mesesGestion;
+    
+    // Prima por antigüedad (si no pagada)
+    const primaAntiguedad = (Math.floor(añosServicio) * sueldo) - primaPagada;
+    
+    const totalDevengado = indemnizacion + vacaciones + aguinaldo + Math.max(0, primaAntiguedad);
+    const totalDescuentos = otrosDesc;
+    const totalFiniquito = totalDevengado - totalDescuentos;
+    
+    finiquitoActual = {
+        nombre: document.getElementById('finNombre').value || 'Trabajador',
+        ci: document.getElementById('finCI').value || '-',
+        cargo: document.getElementById('finCargo').value || '-',
+        fechaIngreso: fechaIngreso,
+        fechaRetiro: fechaRetiro,
+        sueldo,
+        motivo,
+        añosServicio,
+        indemnizacion,
+        vacaciones,
+        aguinaldo,
+        primaAntiguedad: Math.max(0, primaAntiguedad),
+        totalDevengado,
+        totalDescuentos,
+        totalFiniquito
+    };
+    
+    const motivosText = {
+        renuncia: 'Renuncia Voluntaria',
+        despido: 'Despido Justificado',
+        despido_nj: 'Despido Injustificado',
+        mutuo: 'Mutuo Acuerdo',
+        vencimiento: 'Vencimiento de Contrato'
+    };
+    
+    const html = `
+        <div class="calc-detail">
+            <h4>📅 INFORMACIÓN LABORAL</h4>
+            <div class="calc-row"><span>Período de servicio</span><span>${fechaIngreso.toLocaleDateString('es-BO')} - ${fechaRetiro.toLocaleDateString('es-BO')}</span></div>
+            <div class="calc-row"><span>Tiempo de servicio</span><span>${añosServicio.toFixed(2)} años (${Math.floor(mesesServicio)} meses)</span></div>
+            <div class="calc-row"><span>Motivo de retiro</span><span>${motivosText[motivo]}</span></div>
+            <div class="calc-row"><span>Último sueldo base</span><span>Bs. ${sueldo.toFixed(2)}</span></div>
+        </div>
+        
+        <div class="calc-detail">
+            <h4>💰 CONCEPTOS DEVENGADOS</h4>
+            ${indemnizacion > 0 ? `<div class="calc-row"><span>Indemnización por antigüedad (${Math.floor(añosServicio)} años × 1 mes)</span><span>Bs. ${indemnizacion.toFixed(2)}</span></div>` : '<div class="calc-row"><span>Indemnización por antigüedad</span><span>No aplica para este motivo</span></div>'}
+            <div class="calc-row"><span>Vacaciones proporcionales (${vacPendientes} días)</span><span>Bs. ${vacaciones.toFixed(2)}</span></div>
+            <div class="calc-row"><span>Aguinaldo proporcional (${mesesGestion} meses)</span><span>Bs. ${aguinaldo.toFixed(2)}</span></div>
+            ${primaAntiguedad > 0 ? `<div class="calc-row"><span>Prima por antigüedad (pendiente)</span><span>Bs. ${primaAntiguedad.toFixed(2)}</span></div>` : ''}
+            <div class="calc-row total"><span>TOTAL DEVENGADO</span><span>Bs. ${totalDevengado.toFixed(2)}</span></div>
+        </div>
+        
+        <div class="calc-detail" style="border-left-color: var(--accent);">
+            <h4>📉 DESCUENTOS</h4>
+            <div class="calc-row"><span>Prima ya pagada</span><span>Bs. ${primaPagada.toFixed(2)}</span></div>
+            <div class="calc-row"><span>Otros descuentos</span><span>Bs. ${otrosDesc.toFixed(2)}</span></div>
+            <div class="calc-row total"><span>TOTAL DESCUENTOS</span><span>Bs. ${totalDescuentos.toFixed(2)}</span></div>
+        </div>
+        
+        <div class="summary-box" style="margin-top: 15px;">
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <div class="value">Bs. ${totalFiniquito.toFixed(2)}</div>
+                    <div class="label">TOTAL FINIQUITO A PAGAR</div>
+                </div>
+                <div class="summary-item">
+                    <div class="value">${Math.floor(añosServicio)}</div>
+                    <div class="label">AÑOS DE SERVICIO</div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('detalleFiniquito').innerHTML = html;
+    document.getElementById('resultadoFiniquito').style.display = 'block';
+}
+
+function generarFiniquito() {
+    if (!finiquitoActual) {
+        calcularFiniquito();
+    }
+    if (!finiquitoActual) {
+        alert('Por favor complete todos los datos requeridos');
+        return;
+    }
+    alert('Finiquito calculado correctamente. Use los botones de exportación para descargar el documento.');
+}
+
+// ==================== EXPORTACIONES ====================
+function exportarPlanillaExcel() {
+    if (planillaData.length === 0) {
+        alert('No hay datos para exportar');
+        return;
+    }
+    
+    const mes = document.getElementById('planillaMes').value || new Date().toISOString().slice(0, 7);
+    const gestion = document.getElementById('planillaGestion').value;
+    
+    const data = planillaData.map((emp, i) => ({
+        'N°': i + 1,
+        'Nombre': emp.nombre,
+        'CI': emp.ci,
+        'Cargo': emp.cargo,
+        'Sueldo Base': emp.sueldo,
+        'Días Trabajados': emp.dias,
+        'Horas Extras': emp.horasExtra,
+        'Bonos': emp.bonos,
+        'Total Ganado': emp.totalGanado,
+        'CNS (10%)': emp.cns,
+        'AFP (12.71%)': emp.afp,
+        'RC-IVA': emp.rciva,
+        'Total Descuentos': emp.descuentos,
+        'Líquido Pagable': emp.liquido
+    }));
+    
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Planilla');
+    
+    // Ajustar anchos
+    const wscols = [{wch:5}, {wch:25}, {wch:15}, {wch:20}, {wch:12}, {wch:10}, {wch:12}, {wch:12}, {wch:14}, {wch:12}, {wch:14}, {wch:12}, {wch:14}, {wch:14}];
+    ws['!cols'] = wscols;
+    
+    XLSX.writeFile(wb, `Planilla_Sueldos_${mes}_${gestion}.xlsx`);
+}
+
+function exportarPlanillaPDF() {
+    if (planillaData.length === 0) {
+        alert('No hay datos para exportar');
+        return;
+    }
+    
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('landscape');
+    const mes = document.getElementById('planillaMes').value || new Date().toISOString().slice(0, 7);
+    const gestion = document.getElementById('planillaGestion').value;
+    
+    // Encabezado
+    doc.setFontSize(16);
+    doc.text('PLANILLA DE SUELDOS Y SALARIOS', 148, 15, { align: 'center' });
+    doc.setFontSize(11);
+    doc.text(`Período: ${mes} - Gestión: ${gestion}`, 148, 22, { align: 'center' });
+    doc.text('Normativa: Ley General del Trabajo Bolivia 2026', 148, 28, { align: 'center' });
+    
+    const headers = [['N°', 'Nombre', 'CI', 'Cargo', 'Sueldo', 'H.Extra', 'Bonos', 'Total Ganado', 'CNS', 'AFP', 'RC-IVA', 'Desc.', 'Líquido']];
+    const data = planillaData.map((emp, i) => [
+        i + 1, emp.nombre, emp.ci, emp.cargo,
+        emp.sueldo.toFixed(2), emp.horasExtra.toFixed(2), emp.bonos.toFixed(2),
+        emp.totalGanado.toFixed(2), emp.cns.toFixed(2), emp.afp.toFixed(2),
+        emp.rciva.toFixed(2), emp.descuentos.toFixed(2), emp.liquido.toFixed(2)
+    ]);
+    
+    doc.autoTable({
+        head: headers,
+        body: data,
+        startY: 35,
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [26, 82, 118], textColor: 255 },
+        alternateRowStyles: { fillColor: [245, 245, 245] }
+    });
+    
+    // Totales
+    const totalGanado = planillaData.reduce((a, b) => a + b.totalGanado, 0);
+    const totalLiquido = planillaData.reduce((a, b) => a + b.liquido, 0);
+    const finalY = doc.lastAutoTable.finalY + 10;
+    
+    doc.setFontSize(10);
+    doc.text(`Total Empleados: ${planillaData.length}`, 14, finalY);
+    doc.text(`Total Ganado: Bs. ${totalGanado.toFixed(2)}`, 80, finalY);
+    doc.text(`Total Líquido: Bs. ${totalLiquido.toFixed(2)}`, 160, finalY);
+    
+    doc.save(`Planilla_Sueldos_${mes}_${gestion}.pdf`);
+}
+
+function exportarFiniquitoExcel() {
+    if (!finiquitoActual) {
+        alert('Primero genere el finiquito');
+        return;
+    }
+    
+    const data = [{
+        'Concepto': 'Finiquito Laboral - Bolivia 2026',
+        'Valor': ''
+    }, {
+        'Concepto': 'Trabajador',
+        'Valor': finiquitoActual.nombre
+    }, {
+        'Concepto': 'CI',
+        'Valor': finiquitoActual.ci
+    }, {
+        'Concepto': 'Cargo',
+        'Valor': finiquitoActual.cargo
+    }, {
+        'Concepto': 'Fecha Ingreso',
+        'Valor': finiquitoActual.fechaIngreso.toLocaleDateString('es-BO')
+    }, {
+        'Concepto': 'Fecha Retiro',
+        'Valor': finiquitoActual.fechaRetiro.toLocaleDateString('es-BO')
+    }, {
+        'Concepto': 'Años de Servicio',
+        'Valor': finiquitoActual.añosServicio.toFixed(2)
+    }, {
+        'Concepto': '',
+        'Valor': ''
+    }, {
+        'Concepto': 'INDEMNIZACIÓN',
+        'Valor': finiquitoActual.indemnizacion.toFixed(2)
+    }, {
+        'Concepto': 'VACACIONES PROPORCIONALES',
+        'Valor': finiquitoActual.vacaciones.toFixed(2)
+    }, {
+        'Concepto': 'AGUINALDO PROPORCIONAL',
+        'Valor': finiquitoActual.aguinaldo.toFixed(2)
+    }, {
+        'Concepto': 'PRIMA ANTIGÜEDAD',
+        'Valor': finiquitoActual.primaAntiguedad.toFixed(2)
+    }, {
+        'Concepto': 'TOTAL DEVENGADO',
+        'Valor': finiquitoActual.totalDevengado.toFixed(2)
+    }, {
+        'Concepto': '',
+        'Valor': ''
+    }, {
+        'Concepto': 'DESCUENTOS',
+        'Valor': finiquitoActual.totalDescuentos.toFixed(2)
+    }, {
+        'Concepto': 'TOTAL A PAGAR',
+        'Valor': finiquitoActual.totalFiniquito.toFixed(2)
+    }];
+    
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Finiquito');
+    XLSX.writeFile(wb, `Finiquito_${finiquitoActual.nombre.replace(/\s+/g, '_')}.xlsx`);
+}
+
+function exportarFiniquitoPDF() {
+    if (!finiquitoActual) {
+        alert('Primero genere el finiquito');
+        return;
+    }
+    
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    
+    // Encabezado institucional
+    doc.setFontSize(18);
+    doc.text('FINIQUITO LABORAL', 105, 20, { align: 'center' });
+    doc.setFontSize(10);
+    doc.text('Normativa: Ley General del Trabajo Bolivia - Decreto Ley 03148', 105, 27, { align: 'center' });
+    
+    // Datos del trabajador
+    doc.setFontSize(12);
+    doc.text('DATOS DEL TRABAJADOR', 14, 40);
+    doc.setFontSize(10);
+    
+    const datos = [
+        ['Nombre:', finiquitoActual.nombre],
+        ['Documento de Identidad:', finiquitoActual.ci],
+        ['Cargo:', finiquitoActual.cargo],
+        ['Fecha de Ingreso:', finiquitoActual.fechaIngreso.toLocaleDateString('es-BO')],
+        ['Fecha de Retiro:', finiquitoActual.fechaRetiro.toLocaleDateString('es-BO')],
+        ['Tiempo de Servicio:', `${finiquitoActual.añosServicio.toFixed(2)} años`],
+        ['Último Sueldo Base:', `Bs. ${finiquitoActual.sueldo.toFixed(2)}`]
+    ];
+    
+    let y = 48;
+    datos.forEach(([label, value]) => {
+        doc.setFont(undefined, 'bold');
+        doc.text(label, 14, y);
+        doc.setFont(undefined, 'normal');
+        doc.text(value, 70, y);
+        y += 7;
+    });
+    
+    // Conceptos devengados
+    y += 5;
+    doc.setFontSize(12);
+    doc.setFont(undefined, 'bold');
+    doc.text('CONCEPTOS DEVENGADOS', 14, y);
+    y += 8;
+    
+    const conceptos = [
+        ['Indemnización por antigüedad:', finiquitoActual.indemnizacion],
+        ['Vacaciones proporcionales:', finiquitoActual.vacaciones],
+        ['Aguinaldo proporcional:', finiquitoActual.aguinaldo],
+        ['Prima por antigüedad:', finiquitoActual.primaAntiguedad]
+    ];
+    
+    doc.setFontSize(10);
+    doc.setFont(undefined, 'normal');
+    conceptos.forEach(([label, value]) => {
+        doc.text(label, 14, y);
+        doc.text(`Bs. ${value.toFixed(2)}`, 120, y);
+        y += 7;
+    });
+    
+    // Línea separadora
+    y += 3;
+    doc.setDrawColor(26, 82, 118);
+    doc.setLineWidth(0.5);
+    doc.line(14, y, 196, y);
+    y += 8;
+    
+    // Totales
+    doc.setFont(undefined, 'bold');
+    doc.text('TOTAL DEVENGADO:', 14, y);
+    doc.text(`Bs. ${finiquitoActual.totalDevengado.toFixed(2)}`, 120, y);
+    y += 10;
+    
+    doc.text('DESCUENTOS:', 14, y);
+    doc.text(`Bs. ${finiquitoActual.totalDescuentos.toFixed(2)}`, 120, y);
+    y += 10;
+    
+    doc.setFontSize(14);
+    doc.setTextColor(231, 76, 60);
+    doc.text('TOTAL A PAGAR:', 14, y);
+    doc.text(`Bs. ${finiquitoActual.totalFiniquito.toFixed(2)}`, 120, y);
+    
+    // Pie de página
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Documento generado conforme a la normativa laboral boliviana vigente 2026', 105, 280, { align: 'center' });
+    doc.text('Este documento es válido para fines de cálculo y debe ser revisado por un profesional', 105, 285, { align: 'center' });
+    
+    // Firmas
+    doc.setTextColor(0, 0, 0);
+    doc.line(30, 250, 90, 250);
+    doc.text('Firma Empleador', 60, 258, { align: 'center' });
+    doc.line(120, 250, 180, 250);
+    doc.text('Firma Trabajador', 150, 258, { align: 'center' });
+    
+    doc.save(`Finiquito_${finiquitoActual.nombre.replace(/\s+/g, '_')}.pdf`);
+}
+
+// Inicializar fecha actual
+document.getElementById('planillaMes').value = new Date().toISOString().slice(0, 7);
+</script>
+</body>
+</html>
